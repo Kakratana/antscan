@@ -3,80 +3,99 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ប្រព័ន្ធស្រង់វត្តមានសិស្ស</title>
+  <title>ប្រព័ន្ធស្រង់វត្តមាន (Camera + 01-80 + Telegram)</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js"></script>
   <style>
     :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
       --primary: #1d4ed8;
       --primary-hover: #1e40af;
-      --bg: #f1f5f9;
-      --card: #ffffff;
+      --border: #cbd5e1;
       --text: #0f172a;
       --muted: #64748b;
-      --border: #cbd5e1;
-      --excused: #0d9488;
-      --unexcused: #dc2626;
+      --excused: #15803d;
+      --excused-bg: #dcfce7;
+      --unexcused: #b91c1c;
+      --unexcused-bg: #fee2e2;
     }
-    * { box-sizing: border-box; font-family: "Noto Sans Khmer", system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
-    .container { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-    .card { background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-    h1 { margin: 0 0 6px; font-size: 1.25rem; }
-    h2 { margin: 0 0 12px; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-    select, input[type="date"], button {
-      width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.95rem;
+    * { box-sizing: border-box; font-family: "Noto Sans Khmer", system-ui, sans-serif; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); }
+    .container { max-width: 780px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
+    h1 { font-size: 1.25rem; margin: 0 0 12px; }
+    h2 { font-size: 1.05rem; margin: 0 0 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; }
+    select, input[type="date"], input[type="text"], input[type="password"] {
+      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     button {
-      cursor: pointer; background: var(--primary); color: #fff; border: none; font-weight: 600;
-      transition: background 0.15s;
+      border: none; border-radius: 8px; padding: 10px 14px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; background: var(--primary); color: #fff;
     }
     button:hover { background: var(--primary-hover); }
-    button.secondary { background: #475569; }
-    button.secondary:hover { background: #334155; }
-    button.danger { background: var(--unexcused); }
-    button.small { width: auto; padding: 5px 10px; font-size: 0.8rem; }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.secondary.active { background: var(--primary); color: #fff; }
+    button.danger { background: #dc2626; color: #fff; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    .camera-box { display: flex; flex-direction: column; gap: 10px; align-items: center; }
-    video { width: 100%; max-height: 300px; background: #000; border-radius: 10px; object-fit: cover; }
-    canvas { display: none; }
-    .cam-actions { display: flex; gap: 10px; width: 100%; }
-
-    .status-bar { display: flex; gap: 10px; margin-bottom: 10px; }
-    .status-btn { flex: 1; background: #e2e8f0; color: var(--text); border: 2px solid transparent; }
-    .status-btn.active-0 { background: #fee2e2; color: var(--unexcused); border-color: var(--unexcused); }
-    .status-btn.active-1 { background: #ccfbf1; color: var(--excused); border-color: var(--excused); }
-
-    .num-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
-    @media (max-width: 520px) { .num-grid { grid-template-columns: repeat(8, 1fr); } }
-    .num-btn {
-      padding: 8px 0; font-size: 0.85rem; background: #f8fafc; color: var(--text);
-      border: 1px solid var(--border); border-radius: 6px;
+    /* Camera */
+    video, canvas {
+      width: 100%; max-height: 320px; border-radius: 8px; background: #000; display: block; object-fit: contain;
     }
-    .num-btn.selected-0 { background: var(--unexcused); color: #fff; border-color: var(--unexcused); }
-    .num-btn.selected-1 { background: var(--excused); color: #fff; border-color: var(--excused); }
+    canvas.hidden-canvas { display: none; }
+    .status-text { font-size: 0.9rem; color: var(--muted); margin-top: 8px; min-height: 20px; }
 
-    .absent-list { display: flex; flex-direction: column; gap: 8px; }
+    /* Grid 01-80 */
+    .mode-toggle { display: flex; gap: 8px; margin-bottom: 10px; }
+    .mode-btn.unexcused.active { background: var(--unexcused); color: #fff; }
+    .mode-btn.excused.active { background: var(--excused); color: #fff; }
+
+    .num-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+      gap: 6px;
+    }
+    .num-btn {
+      padding: 10px 4px; background: #f1f5f9; color: var(--text);
+      border: 1px solid var(--border); font-size: 0.9rem;
+    }
+    .num-btn.picked-unexcused { background: var(--unexcused-bg); border-color: var(--unexcused); color: var(--unexcused); }
+    .num-btn.picked-excused { background: var(--excused-bg); border-color: var(--excused); color: var(--excused); }
+
+    /* Absent List */
+    .absent-list { list-style: none; padding: 0; margin: 8px 0 0; }
     .absent-item {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc;
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px;
+      background: #fafafa;
     }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; color: #fff; }
-    .badge-0 { background: var(--unexcused); }
-    .badge-1 { background: var(--excused); }
-    .preview-box {
-      white-space: pre-line; background: #0f172a; color: #f8fafc;
-      padding: 12px; border-radius: 8px; font-size: 0.9rem; margin-top: 10px;
+    .badge {
+      font-size: 0.8rem; padding: 2px 8px; border-radius: 999px; font-weight: 600;
     }
-    .hint { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+    .badge.excused { background: var(--excused-bg); color: var(--excused); }
+    .badge.unexcused { background: var(--unexcused-bg); color: var(--unexcused); }
+    pre.preview-box {
+      background: #0f172a; color: #f8fafc; padding: 12px; border-radius: 8px;
+      white-space: pre-wrap; font-size: 0.9rem; margin-top: 12px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
+    <!-- ១. បង្ហាញដំបូង៖ ជ្រើសថ្នាក់ វេន ថ្ងៃទី -->
     <div class="card">
-      <h1>ស្រង់វត្តមានសិស្ស (Camera + លេខ 01–80)</h1>
-      <div class="hint">កំណត់ថ្នាក់ វេន និងថ្ងៃទី រួចស្កេនកូដ ៣ ខ្ទង់ចុះបន្ទាត់ (មិន Save រូបចូលទូរស័ព្ទ) ឬចុចរើសលេខផ្ទាល់។</div>
-      <div class="grid-3" style="margin-top: 12px;">
+      <h1>១. ព័ត៌មានវត្តមាន (ជ្រើសជាមុន)</h1>
+      <div class="grid-3">
         <div>
           <label for="classSelect">ថ្នាក់</label>
           <select id="classSelect"></select>
@@ -93,352 +112,449 @@
           <input type="date" id="dateInput" />
         </div>
       </div>
-    </div>
 
-    <div class="card">
-      <h2>១. ស្កេនកូដ ៣ ខ្ទង់ចុះបន្ទាត់តាម Camera (មិន Save រូប)</h2>
-      <div class="hint">សរសេរលេខរៀង (01–80) + ខ្ទង់ទី៣ (1 = ច្បាប់, 0 = ឥតច្បាប់) ចុះបន្ទាត់ ឧ. <code>041</code>, <code>190</code>។</div>
-      <div class="camera-box" style="margin-top: 10px;">
-        <video id="video" autoplay playsinline muted></video>
-        <canvas id="canvas"></canvas>
-        <div class="cam-actions">
-          <button type="button" id="startCamBtn" class="secondary">បើក Camera</button>
-          <button type="button" id="scanBtn" disabled>ចាប់ Frame & ស្កេន</button>
-          <button type="button" id="stopCamBtn" class="danger" disabled>បិទ Camera</button>
+      <div class="grid-3" style="margin-top: 12px;">
+        <div>
+          <label for="botTokenInput">Telegram Bot Token (សម្រាប់សាកល្បង)</label>
+          <input type="password" id="botTokenInput" placeholder="123456:ABC-DEF..." />
+        </div>
+        <div>
+          <label for="rawCodesInput">បន្ថែមកូដ ៣ ខ្ទង់ផ្ទាល់ (ឧ. 041, 190)</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="rawCodesInput" placeholder="ឧ. 041 190 530" />
+            <button type="button" onclick="addCodesFromText()">បន្ថែម</button>
+          </div>
         </div>
       </div>
-      <div id="scanStatus" class="hint"></div>
     </div>
 
+    <!-- ២. បើក Camera ស្កេនកូដ ៣ ខ្ទង់ចុះបន្ទាត់ -->
     <div class="card">
-      <h2>២. ចុចបញ្ចូលលេខរៀង 01–80 ផ្ទាល់</h2>
-      <div class="status-bar">
-        <button type="button" id="mode0Btn" class="status-btn active-0">ឥតច្បាប់ (0)</button>
-        <button type="button" id="mode1Btn" class="status-btn">មានច្បាប់ (1)</button>
+      <h2>២. បើក Camera ស្កេនកូដ ៣ ខ្ទង់ចុះបន្ទាត់ (Tesseract.js)</h2>
+      <p style="margin:0 0 8px; font-size:0.88rem; color:var(--muted);">
+        ខ្ទង់ទី១–២៖ លេខរៀង (01–80) | ខ្ទង់ទី៣៖ <b>1</b> = មានច្បាប់, <b>0</b> = ឥតច្បាប់ (មិន Save រូបចូលទូរស័ព្ទ)
+      </p>
+      <video id="video" playsinline autoplay muted></video>
+      <canvas id="captureCanvas" class="hidden-canvas"></canvas>
+      <div class="btn-row">
+        <button type="button" id="startCamBtn" onclick="startCamera()">បើក Camera</button>
+        <button type="button" id="scanBtn" onclick="scanFrame()" disabled>ចាប់ Frame & ស្កេន</button>
+        <button type="button" class="secondary" id="stopCamBtn" onclick="stopCamera()" disabled>បិទ Camera</button>
+      </div>
+      <div id="ocrStatus" class="status-text">រង់ចាំបើក Camera...</div>
+    </div>
+
+    <!-- ៣. ចុចប៊ូតុងលេខ 01-80 -->
+    <div class="card">
+      <h2>៣. ចុចជ្រើសរើសលេខរៀង 01–80</h2>
+      <div class="mode-toggle">
+        <button type="button" id="modeUnexcused" class="secondary mode-btn unexcused active" onclick="setPickMode('0')">
+          ឥតច្បាប់ (0)
+        </button>
+        <button type="button" id="modeExcused" class="secondary mode-btn excused" onclick="setPickMode('1')">
+          មានច្បាប់ (1)
+        </button>
+        <button type="button" class="secondary" onclick="clearAllAbsent()">សម្អាតទាំងអស់</button>
       </div>
       <div id="numGrid" class="num-grid"></div>
     </div>
 
+    <!-- ៤. បញ្ជីឈ្មោះអ្នកឈប់ (គ្មានលេខរៀងក្នុងរបាយការណ៍) & ផ្ញើទៅ Telegram Topic -->
     <div class="card">
-      <h2>៣. បញ្ជីអ្នកអវត្តមាន & ផ្ញើទៅ Telegram Topic</h2>
-      <div id="absentList" class="absent-list"></div>
-      <div id="previewText" class="preview-box"></div>
-      <div style="margin-top: 12px; display: flex; gap: 10px;">
-        <button type="button" id="sendTelegramBtn">ផ្ញើរបាយការណ៍ទៅ Telegram</button>
-        <button type="button" id="clearAllBtn" class="secondary">សម្អាតទាំងអស់</button>
+      <h2>៤. ពិនិត្យរបាយការណ៍ & ផ្ញើទៅ Telegram Topic</h2>
+      <ul id="absentList" class="absent-list"></ul>
+      <pre id="reportPreview" class="preview-box"></pre>
+      <div class="btn-row">
+        <button type="button" id="sendTelegramBtn" onclick="sendToTelegram()">ផ្ញើរបាយការណ៍ចូល Telegram Topic</button>
       </div>
-      <div id="sendStatus" class="hint"></div>
+      <div id="sendStatus" class="status-text"></div>
     </div>
   </div>
 
   <script>
-    // កំណត់ URL Backend/Apps Script របស់អ្នក (សម្រាប់ហៅ Gemini OCR និងផ្ញើទៅ Telegram ដោយលាក់ Token/Key)
-    const OCR_ENDPOINT = "https://YOUR_BACKEND_OR_APPS_SCRIPT_URL/ocr";
-    const TELEGRAM_ENDPOINT = "https://YOUR_BACKEND_OR_APPS_SCRIPT_URL/send-telegram";
-
     let rosterData = { group_chat_id: "", classes: {} };
-    let currentStatusMode = "0"; // "0" = ឥតច្បាប់, "1" = មានច្បាប់
-    // Map: rollNo ("01".."80") -> { rollNo, name, status ("0" | "1") }
+    let stream = null;
+    let tesseractWorker = null;
+    let currentPickMode = "0"; // "0" = ឥតច្បាប់, "1" = មានច្បាប់
+    // Map: rollNo ("01".."80") -> { rollNo, statusCode ("0"|"1"), name }
     const absentMap = new Map();
-    let mediaStream = null;
 
-    const classSelect = document.getElementById("classSelect");
-    const shiftSelect = document.getElementById("shiftSelect");
-    const dateInput = document.getElementById("dateInput");
-    const video = document.getElementById("video");
-    const canvas = document.getElementById("canvas");
-    const startCamBtn = document.getElementById("startCamBtn");
-    const scanBtn = document.getElementById("scanBtn");
-    const stopCamBtn = document.getElementById("stopCamBtn");
-    const scanStatus = document.getElementById("scanStatus");
-    const mode0Btn = document.getElementById("mode0Btn");
-    const mode1Btn = document.getElementById("mode1Btn");
-    const numGrid = document.getElementById("numGrid");
-    const absentListEl = document.getElementById("absentList");
-    const previewTextEl = document.getElementById("previewText");
-    const sendTelegramBtn = document.getElementById("sendTelegramBtn");
-    const clearAllBtn = document.getElementById("clearAllBtn");
-    const sendStatus = document.getElementById("sendStatus");
-
-    function initDateAndShift() {
+    // កំណត់ថ្ងៃទី និងវេនលំនាំដើមពេលបើក
+    function initDefaults() {
       const now = new Date();
       const yyyy = now.getFullYear();
       const mm = String(now.getMonth() + 1).padStart(2, "0");
       const dd = String(now.getDate()).padStart(2, "0");
-      dateInput.value = `${yyyy}-${mm}-${dd}`;
-      shiftSelect.value = now.getHours() < 12 ? "ព្រឹក" : "រសៀល";
+      document.getElementById("dateInput").value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById("shiftSelect").value = now.getHours() < 12 ? "ព្រឹក" : "រសៀល";
+
+      const savedToken = localStorage.getItem("tg_bot_token") || "";
+      document.getElementById("botTokenInput").value = savedToken;
+      document.getElementById("botTokenInput").addEventListener("input", (e) => {
+        localStorage.setItem("tg_bot_token", e.target.value.trim());
+      });
+
+      document.getElementById("classSelect").addEventListener("change", () => {
+        // ផ្គូផ្គងឈ្មោះឡើងវិញតាមថ្នាក់ថ្មី
+        for (const [rollNo, item] of absentMap.entries()) {
+          item.name = lookupStudentName(rollNo);
+        }
+        renderAll();
+      });
+      document.getElementById("shiftSelect").addEventListener("change", renderPreview);
+      document.getElementById("dateInput").addEventListener("change", renderPreview);
     }
 
-    function formatDisplayDate(isoDate) {
-      if (!isoDate) return "";
-      const [y, m, d] = isoDate.split("-");
-      return `${d}/${m}/${y}`;
-    }
-
-    async function loadRoster() {
+    // ទាញបញ្ជីសិស្សពី students.json
+    async function loadStudents() {
       try {
         const res = await fetch("./students.json", { cache: "no-store" });
+        if (!res.ok) throw new Error("មិនអាចអាន students.json");
         rosterData = await res.json();
-        const classNames = Object.keys(rosterData.classes || {});
-        classSelect.innerHTML = classNames
-          .map((c) => `<option value="${c}">${c}</option>`)
-          .join("");
-        classSelect.addEventListener("change", () => {
-          absentMap.clear();
-          refreshAll();
-        });
-        refreshAll();
       } catch (err) {
-        scanStatus.textContent = "មិនអាចផ្ទុក students.json បានទេ: " + err.message;
+        console.warn(err);
+        rosterData = {
+          group_chat_id: "",
+          classes: {
+            "10A": { topic_id: null, students: { "01": "សិស្សទី១", "04": "សុខ ចាន់ថា", "19": "ជា វណ្ណា", "53": "លី សុភា" } }
+          }
+        };
       }
+      const select = document.getElementById("classSelect");
+      select.innerHTML = "";
+      Object.keys(rosterData.classes || {}).forEach((cls) => {
+        const opt = document.createElement("option");
+        opt.value = cls;
+        opt.textContent = cls;
+        select.appendChild(opt);
+      });
+      renderAll();
     }
 
-    function getStudentName(className, rollNo) {
-      const cls = rosterData.classes?.[className];
-      const student = cls?.students?.[rollNo];
-      return student?.name || `សិស្សលេខ ${rollNo} (មិនមានក្នុងបញ្ជី)`;
+    function getSelectedClass() {
+      return document.getElementById("classSelect").value;
     }
 
-    function setAbsentEntry(rollNo, status) {
-      const className = classSelect.value;
-      const existing = absentMap.get(rollNo);
-      if (existing && existing.status === status) {
-        absentMap.delete(rollNo); // ចុចដដែលម្តងទៀតដើម្បីដកចេញ
-      } else {
-        absentMap.set(rollNo, {
-          rollNo,
-          name: getStudentName(className, rollNo),
-          status: status === "1" ? "1" : "0"
-        });
-      }
-      refreshAll();
+    function lookupStudentName(rollNo) {
+      const cls = getSelectedClass();
+      const students = rosterData.classes?.[cls]?.students || {};
+      return students[rollNo] || `(មិនមានឈ្មោះលេខ ${rollNo} ក្នុង ${cls})`;
     }
 
+    // បង្កើតប៊ូតុង 01-80
     function buildNumberGrid() {
-      numGrid.innerHTML = "";
+      const grid = document.getElementById("numGrid");
+      grid.innerHTML = "";
       for (let i = 1; i <= 80; i++) {
         const rollNo = String(i).padStart(2, "0");
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "num-btn";
-        btn.textContent = rollNo;
         btn.dataset.roll = rollNo;
-        btn.addEventListener("click", () => setAbsentEntry(rollNo, currentStatusMode));
-        numGrid.appendChild(btn);
+        btn.textContent = rollNo;
+        btn.onclick = () => toggleRollNumber(rollNo);
+        grid.appendChild(btn);
       }
     }
 
-    function updateGridHighlights() {
-      const buttons = numGrid.querySelectorAll(".num-btn");
-      buttons.forEach((btn) => {
-        btn.classList.remove("selected-0", "selected-1");
-        const entry = absentMap.get(btn.dataset.roll);
+    function setPickMode(mode) {
+      currentPickMode = mode;
+      document.getElementById("modeUnexcused").classList.toggle("active", mode === "0");
+      document.getElementById("modeExcused").classList.toggle("active", mode === "1");
+    }
+
+    function toggleRollNumber(rollNo) {
+      const existing = absentMap.get(rollNo);
+      if (existing && existing.statusCode === currentPickMode) {
+        // ចុចដដែលលើស្ថានភាពដដែល -> ដកចេញ
+        absentMap.delete(rollNo);
+      } else {
+        absentMap.set(rollNo, {
+          rollNo,
+          statusCode: currentPickMode,
+          name: lookupStudentName(rollNo)
+        });
+      }
+      renderAll();
+    }
+
+    function clearAllAbsent() {
+      absentMap.clear();
+      renderAll();
+    }
+
+    // ដំណើរការកូដ ៣ ខ្ទង់ (លេខរៀង 01-80 + ខ្ទង់ទី៣ 0/1)
+    function processThreeDigitCodes(codes) {
+      let addedCount = 0;
+      for (const raw of codes) {
+        const clean = String(raw).replace(/\D/g, "");
+        if (clean.length !== 3) continue;
+        const rollNum = parseInt(clean.slice(0, 2), 10);
+        const statusCode = clean.slice(2, 3);
+        if (rollNum >= 1 && rollNum <= 80 && (statusCode === "0" || statusCode === "1")) {
+          const rollNo = String(rollNum).padStart(2, "0");
+          absentMap.set(rollNo, {
+            rollNo,
+            statusCode,
+            name: lookupStudentName(rollNo)
+          });
+          addedCount++;
+        }
+      }
+      renderAll();
+      return addedCount;
+    }
+
+    function addCodesFromText() {
+      const input = document.getElementById("rawCodesInput");
+      const tokens = input.value.split(/[\s,;\n]+/).filter(Boolean);
+      const count = processThreeDigitCodes(tokens);
+      input.value = "";
+      document.getElementById("ocrStatus").textContent = `បានបន្ថែមកូដត្រឹមត្រូវចំនួន ${count} ធាតុ។`;
+    }
+
+    // បើក Camera ផ្ទាល់ (មិន Save រូបចូលទូរស័ព្ទ)
+    async function startCamera() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        const video = document.getElementById("video");
+        video.srcObject = stream;
+        document.getElementById("scanBtn").disabled = false;
+        document.getElementById("stopCamBtn").disabled = false;
+        document.getElementById("startCamBtn").disabled = true;
+        document.getElementById("ocrStatus").textContent = "Camera បានបើក។ តម្រង់ក្រដាសកូដ ៣ ខ្ទង់ចុះបន្ទាត់ រួចចុច «ចាប់ Frame & ស្កេន»។";
+      } catch (err) {
+        document.getElementById("ocrStatus").textContent = "មិនអាចបើក Camera បានទេ៖ " + err.message;
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+      document.getElementById("video").srcObject = null;
+      document.getElementById("scanBtn").disabled = true;
+      document.getElementById("stopCamBtn").disabled = true;
+      document.getElementById("startCamBtn").disabled = false;
+    }
+
+    async function getTesseractWorker() {
+      if (!tesseractWorker) {
+        document.getElementById("ocrStatus").textContent = "កំពុងផ្ទុកម៉ាស៊ីនអាន Tesseract.js...";
+        tesseractWorker = await Tesseract.createWorker("eng");
+        await tesseractWorker.setParameters({
+          tessedit_char_whitelist: "0123456789"
+        });
+      }
+      return tesseractWorker;
+    }
+
+    // ចាប់ Frame ក្នុង <canvas> (ក្នុង Memory) ហើយអានកូដ ៣ ខ្ទង់ចុះបន្ទាត់
+    async function scanFrame() {
+      const video = document.getElementById("video");
+      const canvas = document.getElementById("captureCanvas");
+      if (!video.videoWidth || !video.videoHeight) return;
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      // បង្កើន Contrast បន្តិចក្នុង Memory ដើម្បីងាយអានលេខ
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imgData.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        const boosted = gray > 140 ? Math.min(255, (gray - 128) * 1.4 + 128) : Math.max(0, (gray - 128) * 1.4 + 128);
+        data[i] = data[i + 1] = data[i + 2] = boosted;
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      try {
+        document.getElementById("scanBtn").disabled = true;
+        document.getElementById("ocrStatus").textContent = "កំពុងអានកូដ ៣ ខ្ទង់ពី Frame...";
+        const worker = await getTesseractWorker();
+        const { data: ocrResult } = await worker.recognize(canvas);
+
+        // ទាញយកលេខ ៣ ខ្ទង់តាមបន្ទាត់/អត្ថបទដែលអានបាន
+        const matches = (ocrResult.text || "").match(/\b\d{3}\b/g) || [];
+        const compactDigits = (ocrResult.text || "").replace(/\s+/g, "").match(/\d{3}/g) || [];
+        const combined = Array.from(new Set([...matches, ...compactDigits]));
+        const added = processThreeDigitCodes(combined);
+
+        document.getElementById("ocrStatus").textContent =
+          `ស្កេនរួច៖ រកឃើញកូដ [${combined.join(", ") || "គ្មាន"}] — បានបន្ថែម/កែ ${added} នាក់។`;
+      } catch (err) {
+        document.getElementById("ocrStatus").textContent = "កំហុសពេលស្កេន៖ " + err.message;
+      } finally {
+        document.getElementById("scanBtn").disabled = false;
+        // សម្អាត canvas buffer ក្នុង memory
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function formatDateKhmer(isoDate) {
+      if (!isoDate) return "";
+      const [y, m, d] = isoDate.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function buildReportText() {
+      const cls = getSelectedClass() || "-";
+      const shift = document.getElementById("shiftSelect").value;
+      const dateStr = formatDateKhmer(document.getElementById("dateInput").value);
+
+      const items = Array.from(absentMap.values()).sort((a, b) => a.rollNo.localeCompare(b.rollNo));
+      const excused = items.filter((x) => x.statusCode === "1");
+      const unexcused = items.filter((x) => x.statusCode === "0");
+
+      let text = `របាយការណ៍អវត្តមាន\n`;
+      text += `វេន៖ ${shift} | ថ្ងៃទី៖ ${dateStr}\n`;
+      text += `ថ្នាក់៖ ${cls} | សរុបឈប់៖ ${items.length} នាក់\n\n`;
+
+      text += `មានច្បាប់ (${excused.length} នាក់)：\n`;
+      if (excused.length === 0) {
+        text += `- គ្មាន\n`;
+      } else {
+        excused.forEach((s) => { text += `- ${s.name}\n`; });
+      }
+
+      text += `\nឥតច្បាប់ (${unexcused.length} នាក់)：\n`;
+      if (unexcused.length === 0) {
+        text += `- គ្មាន\n`;
+      } else {
+        unexcused.forEach((s) => { text += `- ${s.name}\n`; });
+      }
+
+      return text.trim();
+    }
+
+    function renderGridHighlights() {
+      document.querySelectorAll(".num-btn").forEach((btn) => {
+        const rollNo = btn.dataset.roll;
+        btn.classList.remove("picked-excused", "picked-unexcused");
+        const entry = absentMap.get(rollNo);
         if (entry) {
-          btn.classList.add(entry.status === "1" ? "selected-1" : "selected-0");
+          btn.classList.add(entry.statusCode === "1" ? "picked-excused" : "picked-unexcused");
         }
       });
     }
 
-    function buildReportText() {
-      const className = classSelect.value || "";
-      const shift = shiftSelect.value;
-      const dateStr = formatDisplayDate(dateInput.value);
-      const entries = Array.from(absentMap.values()).sort((a, b) => a.rollNo.localeCompare(b.rollNo));
-      const excused = entries.filter((e) => e.status === "1");
-      const unexcused = entries.filter((e) => e.status === "0");
+    function renderAbsentList() {
+      const ul = document.getElementById("absentList");
+      ul.innerHTML = "";
+      const items = Array.from(absentMap.values()).sort((a, b) => a.rollNo.localeCompare(b.rollNo));
 
-      const lines = [
-        "របាយការណ៍អវត្តមាន",
-        `វេន៖ ${shift} | ថ្ងៃទី៖ ${dateStr}`,
-        `ថ្នាក់៖ ${className} | សរុបឈប់៖ ${entries.length} នាក់`,
-        "",
-        `មានច្បាប់ (${excused.length} នាក់):`,
-        ...(excused.length ? excused.map((e) => `• ${e.name}`) : ["- គ្មាន"]),
-        "",
-        `ឥតច្បាប់ (${unexcused.length} នាក់):`,
-        ...(unexcused.length ? unexcused.map((e) => `• ${e.name}`) : ["- គ្មាន"])
-      ];
-      return lines.join("\n");
-    }
-
-    function renderAbsentListAndPreview() {
-      const entries = Array.from(absentMap.values()).sort((a, b) => a.rollNo.localeCompare(b.rollNo));
-      if (!entries.length) {
-        absentListEl.innerHTML = `<div class="hint">មិនទាន់មានសិស្សអវត្តមានត្រូវបានជ្រើសរើសទេ។</div>`;
-      } else {
-        absentListEl.innerHTML = entries
-          .map((e) => {
-            const label = e.status === "1" ? "មានច្បាប់" : "ឥតច្បាប់";
-            const badgeClass = e.status === "1" ? "badge-1" : "badge-0";
-            return `
-              <div class="absent-item">
-                <div>
-                  <strong>${e.name}</strong>
-                  <span class="badge ${badgeClass}">${label}</span>
-                </div>
-                <div style="display:flex; gap:6px;">
-                  <button type="button" class="secondary small" onclick="toggleEntryStatus('${e.rollNo}')">ប្តូរច្បាប់/ឥតច្បាប់</button>
-                  <button type="button" class="danger small" onclick="removeEntry('${e.rollNo}')">លុប</button>
-                </div>
-              </div>
-            `;
-          })
-          .join("");
-      }
-      previewTextEl.textContent = buildReportText();
-    }
-
-    window.toggleEntryStatus = function (rollNo) {
-      const item = absentMap.get(rollNo);
-      if (!item) return;
-      item.status = item.status === "1" ? "0" : "1";
-      refreshAll();
-    };
-
-    window.removeEntry = function (rollNo) {
-      absentMap.delete(rollNo);
-      refreshAll();
-    };
-
-    function refreshAll() {
-      const className = classSelect.value;
-      for (const [rollNo, item] of absentMap.entries()) {
-        item.name = getStudentName(className, rollNo);
-      }
-      updateGridHighlights();
-      renderAbsentListAndPreview();
-    }
-
-    mode0Btn.addEventListener("click", () => {
-      currentStatusMode = "0";
-      mode0Btn.classList.add("active-0");
-      mode1Btn.classList.remove("active-1");
-    });
-
-    mode1Btn.addEventListener("click", () => {
-      currentStatusMode = "1";
-      mode1Btn.classList.add("active-1");
-      mode0Btn.classList.remove("active-0");
-    });
-
-    startCamBtn.addEventListener("click", async () => {
-      try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false
-        });
-        video.srcObject = mediaStream;
-        scanBtn.disabled = false;
-        stopCamBtn.disabled = false;
-        scanStatus.textContent = "កាមេរ៉ាកំពុងដំណើរការ។ តម្រង់ក្រដាសកូដ ៣ ខ្ទង់ចុះបន្ទាត់ រួចចុច «ចាប់ Frame & ស្កេន»។";
-      } catch (err) {
-        scanStatus.textContent = "មិនអាចបើក Camera បានទេ: " + err.message;
-      }
-    });
-
-    function stopCamera() {
-      if (mediaStream) {
-        mediaStream.getTracks().forEach((t) => t.stop());
-        mediaStream = null;
-      }
-      video.srcObject = null;
-      scanBtn.disabled = true;
-      stopCamBtn.disabled = true;
-    }
-
-    stopCamBtn.addEventListener("click", () => {
-      stopCamera();
-      scanStatus.textContent = "បានបិទ Camera។";
-    });
-
-    scanBtn.addEventListener("click", async () => {
-      if (!video.videoWidth || !video.videoHeight) return;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const ctx = canvas.getContext("2d");
-      // ចាប់ Frame ក្នុង Memory (<canvas>) ដោយមិន Save ចូល Gallery ទូរស័ព្ទ
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const imageBase64 = canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
-
-      scanStatus.textContent = "កំពុងអានកូដ ៣ ខ្ទង់ពី Frame...";
-      try {
-        const res = await fetch(OCR_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            imageBase64,
-            prompt: "អានបញ្ជីកូដ ៣ ខ្ទង់ដែលសរសេរចុះបន្ទាត់ក្នុងរូបភាពនេះ (ខ្ទង់ទី១-២ ជាលេខរៀង 01-80 ខ្ទង់ទី៣ ជា 1 ឬ 0)។ ត្រឡប់ជា JSON array នៃ string ប៉ុណ្ណោះ ឧទាហរណ៍ [\"041\",\"190\"]។"
-          })
-        });
-        const data = await res.json();
-        const codes = Array.isArray(data.codes) ? data.codes : [];
-        let addedCount = 0;
-
-        codes.forEach((rawCode) => {
-          const clean = String(rawCode).trim();
-          if (/^\d{3}$/.test(clean)) {
-            const rollNo = clean.slice(0, 2);
-            const statusChar = clean.slice(2, 3);
-            const rollNum = parseInt(rollNo, 10);
-            if (rollNum >= 1 && rollNum <= 80 && (statusChar === "0" || statusChar === "1")) {
-              absentMap.set(rollNo, {
-                rollNo,
-                name: getStudentName(classSelect.value, rollNo),
-                status: statusChar
-              });
-              addedCount++;
-            }
-          }
-        });
-
-        refreshAll();
-        scanStatus.textContent = `បានស្កេនឃើញ ${addedCount} កូដ ហើយបញ្ចូលទៅក្នុងបញ្ជីរួចរាល់។`;
-      } catch (err) {
-        scanStatus.textContent = "បរាជ័យក្នុងការស្កេន (ពិនិត្យ OCR_ENDPOINT): " + err.message;
-      }
-    });
-
-    sendTelegramBtn.addEventListener("click", async () => {
-      const className = classSelect.value;
-      const clsObj = rosterData.classes?.[className];
-      const chatId = rosterData.group_chat_id;
-      const topicId = clsObj?.topic_id;
-      const text = buildReportText();
-
-      if (!chatId || !topicId) {
-        sendStatus.textContent = "ខ្វះ group_chat_id ឬ topic_id ក្នុង students.json សម្រាប់ថ្នាក់ " + className;
+      if (items.length === 0) {
+        ul.innerHTML = `<li style="color:var(--muted); font-size:0.9rem;">មិនទាន់មានសិស្សឈប់ត្រូវបានជ្រើសរើសទេ។</li>`;
         return;
       }
 
-      sendStatus.textContent = "កំពុងផ្ញើរបាយការណ៍ទៅ Telegram Topic...";
+      items.forEach((item) => {
+        const li = document.createElement("li");
+        li.className = "absent-item";
+        const isExcused = item.statusCode === "1";
+
+        const left = document.createElement("div");
+        left.innerHTML = `<strong>${item.name}</strong> <span style="color:var(--muted); font-size:0.85rem;">(លេខ ${item.rollNo})</span> `;
+        const badge = document.createElement("span");
+        badge.className = `badge ${isExcused ? "excused" : "unexcused"}`;
+        badge.textContent = isExcused ? "មានច្បាប់" : "ឥតច្បាប់";
+        left.appendChild(badge);
+
+        const actions = document.createElement("div");
+        actions.style.display = "flex";
+        actions.style.gap = "6px";
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "secondary";
+        toggleBtn.style.padding = "5px 9px";
+        toggleBtn.style.fontSize = "0.8rem";
+        toggleBtn.textContent = "ប្តូរច្បាប់/ឥតច្បាប់";
+        toggleBtn.onclick = () => {
+          item.statusCode = isExcused ? "0" : "1";
+          renderAll();
+        };
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "danger";
+        delBtn.style.padding = "5px 9px";
+        delBtn.style.fontSize = "0.8rem";
+        delBtn.textContent = "លុប";
+        delBtn.onclick = () => {
+          absentMap.delete(item.rollNo);
+          renderAll();
+        };
+
+        actions.appendChild(toggleBtn);
+        actions.appendChild(delBtn);
+        li.appendChild(left);
+        li.appendChild(actions);
+        ul.appendChild(li);
+      });
+    }
+
+    function renderPreview() {
+      document.getElementById("reportPreview").textContent = buildReportText();
+    }
+
+    function renderAll() {
+      renderGridHighlights();
+      renderAbsentList();
+      renderPreview();
+    }
+
+    async function sendToTelegram() {
+      const botToken = document.getElementById("botTokenInput").value.trim();
+      const chatId = rosterData.group_chat_id;
+      const cls = getSelectedClass();
+      const topicId = rosterData.classes?.[cls]?.topic_id;
+      const text = buildReportText();
+      const statusEl = document.getElementById("sendStatus");
+
+      if (!botToken) {
+        statusEl.textContent = "សូមបញ្ចូល Telegram Bot Token ជាមុនសិន។";
+        return;
+      }
+      if (!chatId) {
+        statusEl.textContent = "ខ្វះ group_chat_id ក្នុង students.json។";
+        return;
+      }
+
+      const payload = { chat_id: chatId, text };
+      if (topicId !== null && topicId !== undefined && topicId !== "") {
+        payload.message_thread_id = Number(topicId); // ផ្ញើចូល Topic តាមថ្នាក់
+      }
+
       try {
-        const res = await fetch(TELEGRAM_ENDPOINT, {
+        document.getElementById("sendTelegramBtn").disabled = true;
+        statusEl.textContent = "កំពុងផ្ញើរបាយការណ៍ទៅ Telegram...";
+        const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: chatId,
-            message_thread_id: topicId,
-            text
-          })
+          body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        sendStatus.textContent = "បានផ្ញើរបាយការណ៍ចូល Telegram Topic ដោយជោគជ័យ!";
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.description || "ផ្ញើមិនបានសម្រេច");
+        }
+        statusEl.textContent = `ផ្ញើរបាយការណ៍ថ្នាក់ ${cls} ចូល Telegram Topic រួចរាល់!`;
       } catch (err) {
-        sendStatus.textContent = "មិនអាចផ្ញើទៅ Telegram បានទេ (ពិនិត្យ TELEGRAM_ENDPOINT): " + err.message;
+        statusEl.textContent = "បរាជ័យក្នុងការផ្ញើ៖ " + err.message;
+      } finally {
+        document.getElementById("sendTelegramBtn").disabled = false;
       }
-    });
+    }
 
-    clearAllBtn.addEventListener("click", () => {
-      absentMap.clear();
-      refreshAll();
-      sendStatus.textContent = "";
-    });
-
-    window.addEventListener("beforeunload", stopCamera);
-
-    initDateAndShift();
+    initDefaults();
     buildNumberGrid();
-    loadRoster();
+    loadStudents();
   </script>
 </body>
 </html>
